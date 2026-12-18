@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#184c3a">
+  <title>부산중앙고등학교 급식 안내</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="frame hero-inner">
+      <p class="school">부산중앙고등학교</p>
+      <h1>급식 안내</h1>
+      <p class="intro">날짜를 선택해 급식 메뉴와 영양 정보를 확인하세요.</p>
+    </div>
+  </header>
+
+  <main class="frame">
+    <form id="lookup" class="surface lookup">
+      <label for="date">급식 날짜</label>
+      <div class="lookup-controls">
+        <input id="date" name="date" type="date" required>
+        <button type="submit">급식 조회</button>
+        <button id="today" type="button" class="secondary">오늘</button>
+      </div>
+    </form>
+
+    <section class="results" aria-labelledby="result-title">
+      <h2 id="result-title">급식 식단</h2>
+      <p id="status" class="surface status" role="status"></p>
+      <div id="meals"></div>
+    </section>
+
+    <details class="allergy">
+      <summary>알레르기 번호 안내</summary>
+      <p>1 난류 · 2 우유 · 3 메밀 · 4 땅콩 · 5 대두 · 6 밀 · 7 고등어 · 8 게 · 9 새우 · 10 돼지고기 · 11 복숭아 · 12 토마토 · 13 아황산류 · 14 호두 · 15 닭고기 · 16 쇠고기 · 17 오징어 · 18 조개류(굴, 전복, 홍합 포함) · 19 잣</p>
+    </details>
+  </main>
+
+  <footer class="frame">
+    <a href="https://open.neis.go.kr/portal/data/service/selectServicePage.do?infId=OPEN17320190722180924242823&amp;infSeq=1">자료 출처 · 나이스 교육정보 개방 포털</a>
+  </footer>
+</body>
+</html>
