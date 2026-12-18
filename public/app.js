@@ -51,6 +51,51 @@ function setStatus(message, isError = false) {
   status.dataset.error = String(isError);
 }
 
+function splitLines(value) {
+  return String(value ?? '').split(/<br\s*\/?>|\r?\n/i).map(line => line.trim()).filter(Boolean);
+}
+
+async function loadMeals(date, signal) {
+  if (!document.body.hasAttribute('data-neis-direct')) {
+    const response = await fetch('/api/meals?' + new URLSearchParams({ date }), { signal });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    return data.meals;
+  }
+
+  const endpoint = new URL('https://open.neis.go.kr/hub/mealServiceDietInfo');
+  endpoint.search = new URLSearchParams({
+    Type: 'json',
+    pIndex: '1',
+    pSize: '10',
+    ATPT_OFCDC_SC_CODE: 'C10',
+    SD_SCHUL_CODE: '7150107',
+    MLSV_YMD: date.replaceAll('-', ''),
+  });
+
+  try {
+    const response = await fetch(endpoint, {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(9000)]),
+    });
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    const groups = data.mealServiceDietInfo;
+    const result = data.RESULT ?? groups?.flatMap(group => group.head ?? []).find(item => item.RESULT)?.RESULT;
+    if (result?.CODE === 'INFO-200') return [];
+    if (result?.CODE !== 'INFO-000' || !Array.isArray(groups)) throw new Error();
+
+    return groups.flatMap(group => group.row ?? []).map(row => ({
+      name: row.MMEAL_SC_NM || '급식',
+      energy: row.CAL_INFO ?? '',
+      dishes: splitLines(row.DDISH_NM),
+      nutrition: splitLines(row.NTR_INFO),
+      origins: splitLines(row.ORPLC_INFO),
+    }));
+  } catch {
+    throw new Error('나이스에서 급식 정보를 불러오지 못했습니다. 잠시 후 다시 조회해 주세요.');
+  }
+}
+
 async function lookup() {
   if (!form.reportValidity()) return;
   activeRequest?.abort();
@@ -61,14 +106,10 @@ async function lookup() {
   heading.textContent = labelFormat.format(new Date(date + 'T00:00:00Z')) + ' 급식 식단';
   setStatus('급식 정보를 불러오는 중입니다.');
   try {
-    const response = await fetch('/api/meals?' + new URLSearchParams({ date }), {
-      signal: request.signal,
-    });
-    const data = await response.json();
+    const meals = await loadMeals(date, request.signal);
     if (request.signal.aborted) return;
-    if (!response.ok) throw new Error(data.error);
-    setStatus(data.meals.length ? '' : '선택한 날짜에 등록된 급식 정보가 없습니다.');
-    results.replaceChildren(...data.meals.map(renderMeal));
+    setStatus(meals.length ? '' : '선택한 날짜에 등록된 급식 정보가 없습니다.');
+    results.replaceChildren(...meals.map(renderMeal));
   } catch (error) {
     if (request.signal.aborted) return;
     setStatus(error instanceof TypeError ? '서버에 연결할 수 없습니다. 잠시 후 다시 조회해 주세요.' : error.message, true);
